@@ -1,0 +1,28 @@
+# Бренд|официальные домены через запятую
+Сбербанк|sberbank.ru,sberbank.com,sberbank.online
+Т-Банк|tbank.ru,tinkoff.ru
+ВТБ|vtb.ru
+Альфа-Банк|alfabank.ru,alfa.ru
+Госуслуги|gosuslugi.ru
+ФНС|nalog.ru,nalog.gov.ru
+Почта Mail|mail.ru
+Яндекс|yandex.ru,ya.ru,yandex.com
+VK|vk.com,vk.ru
+Одноклассники|ok.ru
+Telegram|telegram.org,telegram.me,t.me
+WhatsApp|whatsapp.com,wa.me
+Steam|steampowered.com,steamcommunity.com
+Google|google.com,google.ru
+Apple|apple.com,icloud.com
+Microsoft|microsoft.com,live.com,office.com,outlook.com
+PayPal|paypal.com
+Binance|binance.com
+Bybit|bybit.com
+Ozon|ozon.ru
+Wildberries|wildberries.ru
+Avito|avito.ru
+Москва|mos.ru
+СДЭК|cdek.ru
+РЖД|rzd.ru
+Аэрофлот|aeroflot.ru
+СберМаркет|sbermarket.ru

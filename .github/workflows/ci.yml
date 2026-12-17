@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc, i686-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+      - name: Unit tests (rules, platform, core)
+        run: cargo test --locked -p trustav-rules -p trustav-platform -p trustav-core
+      - name: Build x64 workspace
+        run: cargo build --locked --release -p trustav-service -p trustav-ui -p trustav-amsi -p trustav-cli
+      - name: Build x86 AMSI provider
+        run: cargo build --locked --release -p trustav-amsi --target i686-pc-windows-msvc

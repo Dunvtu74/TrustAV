@@ -1,0 +1,13 @@
+[package]
+name = "trustav-ipc"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+base64.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+trustav-core = { path = "../core" }
+trustav-platform = { path = "../platform" }

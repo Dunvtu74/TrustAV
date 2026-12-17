@@ -1,0 +1,99 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version without the leading v (e.g. 0.1.0)"
+        required: true
+        default: "0.1.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build-installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc, i686-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Resolve version
+        id: ver
+        shell: pwsh
+        run: |
+          if ("${{ github.ref_type }}" -eq "tag") {
+            $v = "${{ github.ref_name }}".TrimStart("v")
+          } else {
+            $v = "${{ github.event.inputs.version }}"
+          }
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Test engine and rules
+        run: cargo test --locked -p trustav-rules -p trustav-platform -p trustav-core
+
+      - name: Build release binaries (x64)
+        run: cargo build --locked --release -p trustav-service -p trustav-ui -p trustav-amsi -p trustav-cli
+
+      - name: Build AMSI provider (x86)
+        run: cargo build --locked --release -p trustav-amsi --target i686-pc-windows-msvc
+
+      - name: Stage payload
+        shell: pwsh
+        run: |
+          $rel = "target\release"
+          $payload = "dist\payload"
+          New-Item -ItemType Directory -Force "$payload\x64", "$payload\x86", "dist\tools" | Out-Null
+          Copy-Item "$rel\TrustAV.exe" $payload -Force
+          Copy-Item "$rel\trustav-service.exe" $payload -Force
+          Copy-Item "$rel\trustav_amsi.dll" "$payload\x64\trustav_amsi.dll" -Force
+          Copy-Item "target\i686-pc-windows-msvc\release\trustav_amsi.dll" "$payload\x86\trustav_amsi.dll" -Force
+          Copy-Item "$rel\trustav-tool.exe" "dist\tools" -Force
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          $exe = "$env:RUNNER_TEMP\innosetup.exe"
+          Invoke-WebRequest -Uri "https://github.com/jrsoftware/issrc/releases/download/is-6_7_3/innosetup-6.7.3.exe" -OutFile $exe
+          Start-Process -FilePath $exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/CURRENTUSER" -Wait
+          $iscc = Join-Path $env:LOCALAPPDATA "Programs\Inno\ISCC.exe"
+          "ISCC=$iscc" >> $env:GITHUB_ENV
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          & "$env:ISCC" "/DAppVersion=${{ steps.ver.outputs.version }}" "installer\TrustAV.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Portable archive and checksums
+        shell: pwsh
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          $portable = "dist\TrustAV-$v-portable"
+          New-Item -ItemType Directory -Force $portable | Out-Null
+          Copy-Item "dist\payload\*" $portable -Recurse -Force
+          Copy-Item "README.md","docs\THIRD_PARTY_NOTICES.md" $portable -Force
+          Compress-Archive -Path "$portable\*" -DestinationPath "dist\TrustAV-$v-portable.zip" -Force
+          $files = @("dist\TrustAV-Setup-$v.exe", "dist\TrustAV-$v-portable.zip")
+          $lines = foreach ($f in $files) { "$((Get-FileHash $f -Algorithm SHA256).Hash.ToLower())  $(Split-Path $f -Leaf)" }
+          Set-Content -Path "dist\SHA256SUMS.txt" -Value $lines -Encoding ascii
+          Get-Content "dist\SHA256SUMS.txt"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "TrustAV ${{ steps.ver.outputs.version }}"
+          generate_release_notes: true
+          files: |
+            dist/TrustAV-Setup-${{ steps.ver.outputs.version }}.exe
+            dist/TrustAV-${{ steps.ver.outputs.version }}-portable.zip
+            dist/SHA256SUMS.txt
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

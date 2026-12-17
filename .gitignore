@@ -1,0 +1,14 @@
+/target
+/dist
+/artifacts
+*.pdb
+*.log
+/dev-data
+/test-data
+/test-corpus
+/.keys
+/installer/Output
+/installer/*.exe
+.env
+
+/.tools

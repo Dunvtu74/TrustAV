@@ -1,0 +1,39 @@
+# Издатели, чья валидная Authenticode-подпись снижает вес эвристик.
+# Точная сигнатура (YARA confidence >= 4) всё равно может дать вердикт «Угроза».
+Microsoft Windows
+Microsoft Corporation
+Microsoft Corporation
+Google LLC
+Google Inc.
+Mozilla Corporation
+Apple Inc.
+Valve Corporation
+NVIDIA Corporation
+Advanced Micro Devices
+AMD
+Intel Corporation
+Realtek Semiconductor
+Oracle Corporation
+Adobe Inc.
+JetBrains s.r.o.
+GitHub, Inc.
+Python Software Foundation
+Node.js Foundation
+OpenJS Foundation
+The Git Development Community
+Igor Pavlov
+Simon Tatham
+Bitwarden Inc.
+Notepad++
+VideoLAN
+TeamViewer
+Zoom Video Communications
+Slack Technologies
+Discord Inc.
+Spotify AB
+Telegram FZ-LLC
+Kaspersky Lab
+ESET, spol. s r.o.
+Avast Software
+AVG Technologies
+Malwarebytes Inc.

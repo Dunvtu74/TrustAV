@@ -1,0 +1,67 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/rules",
+    "crates/platform",
+    "crates/core",
+    "crates/ipc",
+    "crates/service",
+    "crates/ui",
+    "crates/amsi",
+    "crates/cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+authors = ["TrustAV"]
+repository = "https://github.com/trustav/trustav"
+
+[workspace.dependencies]
+aes-gcm = "0.10"
+anyhow = "1.0"
+base64 = "0.22"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde"] }
+clap = { version = "4.5", features = ["derive"] }
+crossbeam-channel = "0.5"
+ed25519-dalek = { version = "2.1", features = ["rand_core"] }
+flate2 = "1.0"
+hex = "0.4"
+idna = "1.0"
+image = { version = "0.25", default-features = false, features = ["png", "ico"] }
+rand = "0.8"
+rayon = "1.10"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+tar = "0.4"
+thiserror = "1.0"
+tracing = "0.1"
+tracing-appender = "0.2"
+tracing-subscriber = { version = "0.3", features = ["fmt", "ansi", "env-filter"] }
+ureq = { version = "2.12", default-features = false, features = ["native-tls", "gzip", "json"] }
+url = "2.5"
+uuid = { version = "1.10", features = ["v4"] }
+walkdir = "2.5"
+winreg = "0.52"
+zip = { version = "2.2", default-features = false, features = ["deflate"] }
+
+[profile.release]
+opt-level = 3
+# Thin LTO with a single codegen unit made rebuilds of YARA-X/wasmtime take
+# 14+ minutes on the build machine. Plain per-crate optimisation keeps runtime
+# performance effectively identical for our workload and rebuilds in minutes.
+lto = false
+codegen-units = 16
+debug = false
+strip = "debuginfo"
+panic = "unwind"
+incremental = false
+
+[profile.dev]
+opt-level = 1
+debug = 1
+
+[profile.dev.package."*"]
+opt-level = 1

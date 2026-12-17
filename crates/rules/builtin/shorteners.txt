@@ -1,0 +1,18 @@
+# Сервисы сокращения ссылок
+bit.ly
+tinyurl.com
+goo.gl
+t.co
+ow.ly
+is.gd
+buff.ly
+rb.gy
+cutt.ly
+shorturl.at
+clck.ru
+vk.cc
+u.to
+tiny.cc
+lnkd.in
+t.me
+wa.me
