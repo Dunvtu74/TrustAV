@@ -63,7 +63,17 @@ jobs:
           $exe = "$env:RUNNER_TEMP\innosetup.exe"
           Invoke-WebRequest -Uri "https://github.com/jrsoftware/issrc/releases/download/is-6_7_3/innosetup-6.7.3.exe" -OutFile $exe
           Start-Process -FilePath $exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/CURRENTUSER" -Wait
-          $iscc = Join-Path $env:LOCALAPPDATA "Programs\Inno\ISCC.exe"
+          # The install directory differs between Inno Setup versions and
+          # machine/user installs (Programs\Inno vs Programs\Inno Setup 6).
+          $found = @()
+          foreach ($root in @((Join-Path $env:LOCALAPPDATA "Programs"), ${env:ProgramFiles(x86)}, $env:ProgramFiles)) {
+            if ($root -and (Test-Path $root)) {
+              $found += Get-ChildItem $root -Recurse -Depth 2 -Filter ISCC.exe -ErrorAction SilentlyContinue
+            }
+          }
+          $iscc = $found | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $iscc) { throw "ISCC.exe not found after Inno Setup install" }
+          Write-Host "Using ISCC: $iscc"
           "ISCC=$iscc" >> $env:GITHUB_ENV
 
       - name: Build installer
