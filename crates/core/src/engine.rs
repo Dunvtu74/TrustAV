@@ -58,7 +58,12 @@ impl Engine {
         let rules = compiler.build();
         let link_checker = LinkChecker::new(&pack);
         let trusted_publishers = pack.publishers.clone();
-        let rules_version = pack.manifest.version_code;
+        // Cache validity must change whenever the effective rule source
+        // changes, even if the manifest version_code was not bumped (for
+        // example when built-in rules are edited between builds).
+        let source_hash = Sha256::digest(pack.rules_source.as_bytes());
+        let source_tag = u64::from_le_bytes(source_hash[..8].try_into().unwrap_or([0u8; 8]));
+        let rules_version = pack.manifest.version_code ^ source_tag;
         Ok(Self {
             rules,
             pack,
@@ -79,7 +84,9 @@ impl Engine {
     }
 
     pub fn version_code(&self) -> u64 {
-        self.rules_version
+        // Real manifest version for update/rollback comparisons. Cache keys use
+        // `self.rules_version`, which also includes a hash of the rule source.
+        self.pack.manifest.version_code
     }
 
     pub fn check_link(&self, input: &str) -> Result<LinkCheckResult, String> {

@@ -19,6 +19,14 @@
 - `TrustAV-0.1.0-portable.zip` — переносимые бинарники и AMSI-провайдеры без установки.
 - `SHA256SUMS.txt` — контрольные суммы.
 
+Контрольные суммы этой сборки:
+
+```
+6bd3aa36018fddbd24e5486c52c89d2ab52d74af6c337e8dd8aaf641ca7f095a  TrustAV-Setup-0.1.0.exe
+5f71fa0251ebd1b1b1f0a5a25136e48b387ef2ef5343b08f8bce7761247f2686  TrustAV-0.1.0-portable.zip
+507790b9f5512edd5b6cc32d18720c04625e1bb6bc5e46dbbc518a305c1ca739  trustav-rules-2026.12.17.1.tavpack
+```
+
 ## Установка
 
 1. Запустите `TrustAV-Setup-0.1.0.exe` и подтвердите UAC.

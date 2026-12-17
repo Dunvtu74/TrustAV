@@ -170,7 +170,7 @@ pub fn analyze_pe(
                 net.join(", "),
                 exec.join(", ")
             ),
-            14,
+            10,
         ));
     }
 
@@ -190,7 +190,7 @@ pub fn analyze_pe(
             "pe",
             "Шифрование в сочетании с обходом файлов",
             format!("Импорты: {}", crypto.join(", ")),
-            14,
+            8,
         ));
     }
 
@@ -209,7 +209,7 @@ pub fn analyze_pe(
             "pe",
             "API доступа к учётным данным",
             format!("Импортируются функции: {}", cred.join(", ")),
-            12,
+            8,
         ));
     }
 
@@ -239,9 +239,10 @@ pub fn analyze_pe(
     // --- embedded strings ---
     let strings = extract_strings(&data[..data.len().min(8 * 1024 * 1024)], 6000);
     let joined = strings.join("\n").to_lowercase();
-    if joined.contains("vssadmin")
-        && joined.contains("delete")
-        && joined.contains("shadows")
+    // Match contiguous phrases rather than unrelated words scattered across a
+    // large binary (e.g. aitstatic.exe contains "wmic", "shadowcopy" and
+    // "delete" in completely different strings).
+    if (joined.contains("vssadmin delete shadows") || joined.contains("vssadmin.exe delete shadows"))
         && (joined.contains("/all") || joined.contains("/quiet"))
     {
         ev.push(Evidence::heuristic(
@@ -251,7 +252,7 @@ pub fn analyze_pe(
             28,
         ));
     }
-    if joined.contains("wmic") && joined.contains("shadowcopy") && joined.contains("delete") {
+    if joined.contains("wmic shadowcopy delete") {
         ev.push(Evidence::heuristic(
             "pe",
             "Удаление теневых копий через WMIC",
@@ -259,7 +260,7 @@ pub fn analyze_pe(
             28,
         ));
     }
-    if joined.contains("recoveryenabled") && joined.contains("no") && joined.contains("bcdedit") {
+    if joined.contains("recoveryenabled no") && joined.contains("bcdedit") {
         ev.push(Evidence::heuristic(
             "pe",
             "Отключение восстановления системы",

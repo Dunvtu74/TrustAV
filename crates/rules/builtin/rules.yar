@@ -43,7 +43,7 @@ rule TrustAV_PS_Download_Exec
         $ps1 = "powershell" ascii wide nocase
         $ps2 = "pwsh" ascii wide nocase
     condition:
-        filesize < 512KB and ($dl1 or $dl2 or $dl3 or $dl4 or $dl5 or $dl6) and ($ex1 or $ex2) and ($st1 or $st2 or $st3 or $st4 or $st5 or $st6) and ($ps1 or $ps2 or $st1 or $st2)
+        uint16(0) != 0x5A4D and filesize < 512KB and ($dl1 or $dl2 or $dl3 or $dl4 or $dl5 or $dl6) and ($ex1 or $ex2) and ($st1 or $st2 or $st3 or $st4 or $st5 or $st6) and ($ps1 or $ps2 or $st1 or $st2)
 }
 
 rule TrustAV_PS_AMSI_Bypass
@@ -62,7 +62,7 @@ rule TrustAV_PS_AMSI_Bypass
         $c3 = "VirtualProtect" ascii wide nocase
         $c4 = "Reflection" ascii wide nocase
     condition:
-        filesize < 2MB and ($a or ($b1 and ($c3 or $c1 or $c2)) or ($b2 and ($c1 or $c4)))
+        uint16(0) != 0x5A4D and filesize < 2MB and ($a or ($b1 and ($c3 or $c1 or $c2)) or ($b2 and ($c1 or $c4)))
 }
 
 rule TrustAV_PS_Encoded_Launch
@@ -80,7 +80,7 @@ rule TrustAV_PS_Encoded_Launch
         // containing strings like "application/pgp-encrypted".
         $cmd = /(powershell|pwsh)(\.exe)?[^\r\n]{1,80}-(enc|encodedcommand|e)[ \t]+[A-Za-z0-9+\/=]{16,}/ nocase ascii
     condition:
-        filesize < 1MB and $cmd
+        uint16(0) != 0x5A4D and filesize < 1MB and $cmd
 }
 
 rule TrustAV_Script_Download_Exec
@@ -107,7 +107,7 @@ rule TrustAV_Script_Download_Exec
         $h2 = "WindowStyle Hidden" ascii wide nocase
         $h3 = "FromBase64String" ascii wide nocase
     condition:
-        filesize < 1MB and ($dl1 or $dl2 or $dl3 or $dl4 or $dl5 or $dl6) and ($ex1 or $ex2 or $ex3 or $ex4 or $ex5 or $ex6) and ($h1 or $h2 or $h3)
+        uint16(0) != 0x5A4D and filesize < 1MB and ($dl1 or $dl2 or $dl3 or $dl4 or $dl5 or $dl6) and ($ex1 or $ex2 or $ex3 or $ex4 or $ex5 or $ex6) and ($h1 or $h2 or $h3)
 }
 
 rule TrustAV_ShadowCopy_Deletion
@@ -127,7 +127,7 @@ rule TrustAV_ShadowCopy_Deletion
         $rec2 = "ignoreallfailures" ascii wide nocase
         $wb = "wbadmin delete catalog" ascii wide nocase
     condition:
-        filesize < 2MB and ((($vss1 or $vss2 or $wmic) and ($all or $quiet)) or ($wb and ($quiet or $rec1)) or (($vss1 or $vss2) and ($rec1 or $rec2)))
+        uint16(0) != 0x5A4D and filesize < 2MB and ((($vss1 or $vss2 or $wmic) and ($all or $quiet)) or ($wb and ($quiet or $rec1)) or (($vss1 or $vss2) and ($rec1 or $rec2)))
 }
 
 rule TrustAV_Browser_Credential_Stealer
@@ -184,7 +184,7 @@ rule TrustAV_LNK_Stealth_Command
         $http = "http://" ascii wide nocase
         $https = "https://" ascii wide nocase
     condition:
-        filesize < 256KB and (($ps or $pw) and ($enc or $hidden or $winhidden) and ($dl or $http or $https or $hta))
+        uint32(0) == 0x0000004C and filesize < 256KB and (($ps or $pw) and ($enc or $hidden or $winhidden) and ($dl or $http or $https or $hta))
 }
 
 rule TrustAV_Defender_Tamper
@@ -205,7 +205,7 @@ rule TrustAV_Defender_Tamper
         $n1 = "netsh advfirewall set" ascii wide nocase
         $n2 = "state off" ascii wide nocase
     condition:
-        filesize < 1MB and (($s1 and ($a1 or $a2 or $a3)) or ($s2 and ($a4 or $a5)) or ($n1 and $n2))
+        uint16(0) != 0x5A4D and filesize < 1MB and (($s1 and ($a1 or $a2 or $a3)) or ($s2 and ($a4 or $a5)) or ($n1 and $n2))
 }
 
 rule TrustAV_CoinMiner_Indicators
@@ -225,5 +225,5 @@ rule TrustAV_CoinMiner_Indicators
         $w1 = "--donate-level" ascii wide nocase
         $w2 = "-o pool." ascii wide nocase
     condition:
-        filesize < 20MB and ($p1 or $p2 or $p3) and ($m1 or $m2 or $m3 or $w1 or $w2)
+        uint16(0) != 0x5A4D and filesize < 20MB and ($p1 or $p2 or $p3) and ($m1 or $m2 or $m3 or $w1 or $w2)
 }
