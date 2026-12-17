@@ -185,14 +185,17 @@ impl TrustAvApp {
         ui.add_space(8.0);
 
         let avail_h = ui.available_height().max(200.0);
+        let header_row_w = ui.available_width().max(900.0);
+        let header_addr_w = (header_row_w - 320.0 - 64.0 - 64.0 - 110.0 - 70.0 - 16.0).max(300.0);
+        let header_local_w = header_addr_w * 0.5;
+        let header_remote_w = header_addr_w * 0.5;
         ui.horizontal(|ui| {
-            let (w_proc, w_proto, w_local, w_remote, w_state) = (200.0, 64.0, 190.0, 190.0, 120.0);
             ui.add_space(12.0);
-            ui.allocate_ui_with_layout(Vec2::new(w_proc, 18.0), Layout::left_to_right(Align::Center), |ui| { ui.label(RichText::new("Процесс").font(theme::font_medium(11.5)).color(p.text_muted)); });
-            ui.allocate_ui_with_layout(Vec2::new(w_proto, 18.0), Layout::left_to_right(Align::Center), |ui| { ui.label(RichText::new("Протокол").font(theme::font_medium(11.5)).color(p.text_muted)); });
-            ui.allocate_ui_with_layout(Vec2::new(w_local, 18.0), Layout::left_to_right(Align::Center), |ui| { ui.label(RichText::new("Локальный адрес").font(theme::font_medium(11.5)).color(p.text_muted)); });
-            ui.allocate_ui_with_layout(Vec2::new(w_remote, 18.0), Layout::left_to_right(Align::Center), |ui| { ui.label(RichText::new("Удалённый адрес").font(theme::font_medium(11.5)).color(p.text_muted)); });
-            ui.allocate_ui_with_layout(Vec2::new(w_state, 18.0), Layout::left_to_right(Align::Center), |ui| { ui.label(RichText::new("Состояние").font(theme::font_medium(11.5)).color(p.text_muted)); });
+            ui.allocate_ui_with_layout(Vec2::new(200.0, 18.0), Layout::left_to_right(Align::Center), |ui| { ui.label(RichText::new("Процесс").font(theme::font_medium(11.5)).color(p.text_muted)); });
+            ui.allocate_ui_with_layout(Vec2::new(64.0, 18.0), Layout::left_to_right(Align::Center), |ui| { ui.label(RichText::new("Протокол").font(theme::font_medium(11.5)).color(p.text_muted)); });
+            ui.allocate_ui_with_layout(Vec2::new(header_local_w, 18.0), Layout::left_to_right(Align::Center), |ui| { ui.label(RichText::new("Локальный адрес").font(theme::font_medium(11.5)).color(p.text_muted)); });
+            ui.allocate_ui_with_layout(Vec2::new(header_remote_w, 18.0), Layout::left_to_right(Align::Center), |ui| { ui.label(RichText::new("Удалённый адрес").font(theme::font_medium(11.5)).color(p.text_muted)); });
+            ui.allocate_ui_with_layout(Vec2::new(110.0, 18.0), Layout::left_to_right(Align::Center), |ui| { ui.label(RichText::new("Состояние").font(theme::font_medium(11.5)).color(p.text_muted)); });
             ui.label(RichText::new("PID").font(theme::font_medium(11.5)).color(p.text_muted));
         });
         ui.add_space(4.0);

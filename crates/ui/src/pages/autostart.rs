@@ -144,11 +144,23 @@ impl AutostartPage {
                         widgets::empty_state(ui, p, "power", "Записей нет", "В выбранной категории автозагрузка пуста");
                         return;
                     }
-                    // Header
+                    // Header (same column widths as rows below)
+                    let total_w = ui.available_width();
+                    let toggle_col = 56.0;
+                    let usable = (total_w - toggle_col - 12.0).max(300.0);
+                    let w1 = usable * 0.28;
+                    let w3 = usable * 0.24;
+                    let w2 = usable - w1 - w3;
                     ui.horizontal(|ui| {
-                        col_label(ui, p, "Название", 0.28);
-                        col_label(ui, p, "Команда или путь", 0.42);
-                        col_label(ui, p, "Источник", 0.24);
+                        ui.allocate_ui_with_layout(Vec2::new(w1, 18.0), Layout::left_to_right(Align::Center), |ui| {
+                            ui.label(RichText::new("Название").font(theme::font_medium(11.5)).color(p.text_muted));
+                        });
+                        ui.allocate_ui_with_layout(Vec2::new(w2, 18.0), Layout::left_to_right(Align::Center), |ui| {
+                            ui.label(RichText::new("Команда или путь").font(theme::font_medium(11.5)).color(p.text_muted));
+                        });
+                        ui.allocate_ui_with_layout(Vec2::new(w3, 18.0), Layout::left_to_right(Align::Center), |ui| {
+                            ui.label(RichText::new("Источник").font(theme::font_medium(11.5)).color(p.text_muted));
+                        });
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             ui.label(RichText::new("Вкл.").font(theme::font_medium(11.5)).color(p.text_muted));
                         });
@@ -156,12 +168,6 @@ impl AutostartPage {
                     ui.add_space(4.0);
                     widgets::hline(ui, p);
                     ui.add_space(4.0);
-                    let total_w = ui.available_width();
-                    let toggle_col = 56.0;
-                    let usable = (total_w - toggle_col - 12.0).max(300.0);
-                    let w1 = usable * 0.28;
-                    let w3 = usable * 0.24;
-                    let w2 = usable - w1 - w3;
                     for e in &visible {
                         ui.horizontal(|ui| {
                             ui.allocate_ui_with_layout(Vec2::new(w1, 44.0), Layout::top_down(Align::LEFT), |ui| {

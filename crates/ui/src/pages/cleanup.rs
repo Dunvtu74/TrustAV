@@ -95,16 +95,12 @@ impl CleanupPage {
             self.base = base_defs().into_iter().map(|d| CleanupRow::new(d, true)).collect();
             self.deep = deep_defs().into_iter().map(|d| CleanupRow::new(d, false)).collect();
         }
-        if self.analysis_rx.is_some() || self.running {
+        if self.analysis_rx.is_some() || self.running || self.started_once {
             return;
         }
         // Start a fresh analysis when the page opens for the first time or
-        // after a cleanup run.
-        if self.started_once && self.outcomes.is_empty() {
-            return;
-        }
+        // after a cleanup run. Previous cleanup results stay visible.
         self.started_once = true;
-        self.outcomes.clear();
         for r in self.base.iter_mut().chain(self.deep.iter_mut()) {
             r.analysis = None;
             r.analyzing = true;

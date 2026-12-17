@@ -112,6 +112,7 @@ pub struct TrustAvApp {
     pub window_visible: bool,
     pub allow_close: bool,
     tray_hint_shown: bool,
+    last_title: Option<String>,
     ui_rx: Option<Receiver<UiCommand>>,
     pending_scan: Option<(String, ScanSource)>,
     initial_page: Option<Page>,
@@ -160,6 +161,7 @@ impl TrustAvApp {
             window_visible: !opts.start_hidden,
             allow_close: false,
             tray_hint_shown: false,
+            last_title: None,
             ui_rx: opts.ui_rx,
             pending_scan,
             initial_page: opts.initial_page,
@@ -394,7 +396,10 @@ impl TrustAvApp {
             TrayStatus::Limited => "TrustAV — защита ограничена",
             TrayStatus::Disconnected => "TrustAV — служба недоступна",
         };
-        ctx.send_viewport_cmd(egui::ViewportCommand::Title(title.to_string()));
+        if self.last_title.as_deref() != Some(title) {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Title(title.to_string()));
+            self.last_title = Some(title.to_string());
+        }
     }
 
     pub fn protection_presentation(&self) -> (String, String, Color32, Color32) {

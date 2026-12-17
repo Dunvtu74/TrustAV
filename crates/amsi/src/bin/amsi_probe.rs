@@ -7,19 +7,18 @@
 //! Usage:
 //!   set TRUSTAV_PIPE=TrustAV.Service.dev
 //!   amsi-probe.exe <path-to-trustav_amsi.dll> "<text to scan>" | --file <path>
+//! Exit code 10 means DETECTED, 0 means NOT_DETECTED, 1 means harness error.
 
 use std::ffi::{c_void, OsStr};
 use std::os::windows::ffi::OsStrExt;
 
-use windows::core::{GUID, Interface, IClassFactory, Ref};
-use windows::Win32::Foundation::{
-    E_INVALIDARG, E_NOT_SUFFICIENT_BUFFER, FreeLibrary, HMODULE, S_OK,
-};
+use windows::core::{GUID, Interface};
+use windows::Win32::Foundation::{E_INVALIDARG, FreeLibrary, HMODULE, S_OK};
 use windows::Win32::System::Antimalware::{
     IAmsiStream, IAmsiStream_Impl, IAntimalwareProvider, AMSI_ATTRIBUTE, AMSI_ATTRIBUTE_ALL_SIZE,
-    AMSI_ATTRIBUTE_CONTENT_SIZE, AMSI_RESULT, AMSI_RESULT_DETECTED, AMSI_RESULT_NOT_DETECTED,
+    AMSI_ATTRIBUTE_CONTENT_SIZE, AMSI_RESULT_DETECTED,
 };
-use windows::Win32::System::Com::CoTaskMemFree;
+use windows::Win32::System::Com::{CoTaskMemFree, IClassFactory};
 use windows::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
 
 const PROVIDER_CLSID: GUID = GUID::from_u128(0x6F1D7C2A_9B34_4E8A_A1C5_2D8E4F7B0A61);
@@ -40,10 +39,10 @@ impl IAmsiStream_Impl for MockStream_Impl {
         let value: u64 = if attribute == AMSI_ATTRIBUTE_CONTENT_SIZE || attribute == AMSI_ATTRIBUTE_ALL_SIZE {
             self.data.len() as u64
         } else {
-            return Err(E_NOT_SUFFICIENT_BUFFER.into());
+            return Err(E_INVALIDARG.into());
         };
         if datasize < 8 || data.is_null() {
-            return Err(E_NOT_SUFFICIENT_BUFFER.into());
+            return Err(E_INVALIDARG.into());
         }
         unsafe {
             *(data as *mut u64) = value;
@@ -106,62 +105,68 @@ fn main() {
             }
         }
     };
-    let proc = unsafe { GetProcAddress(module, windows::core::s!("DllGetClassObject")) };
-    let Some(proc) = proc else {
-        eprintln!("DllGetClassObject export not found");
-        std::process::exit(1);
-    };
-    let get_class_object: DllGetClassObjectFn = unsafe { std::mem::transmute(proc) };
-    let mut factory_raw: *mut c_void = std::ptr::null_mut();
-    let hr = unsafe { get_class_object(&PROVIDER_CLSID, &IClassFactory::IID, &mut factory_raw) };
-    if hr != S_OK || factory_raw.is_null() {
-        eprintln!("DllGetClassObject failed: {hr:?}");
-        std::process::exit(1);
-    }
-    let factory = unsafe { IClassFactory::from_raw(factory_raw) };
-    let provider: IAntimalwareProvider = match unsafe { factory.CreateInstance(None) } {
-        Ok(p) => p,
-        Err(e) => {
-            eprintln!("CreateInstance failed: {e}");
+
+    let mut detected = false;
+    let mut failed = false;
+    {
+        let Some(proc) = (unsafe { GetProcAddress(module, windows::core::s!("DllGetClassObject")) }) else {
+            eprintln!("DllGetClassObject export not found");
+            unsafe { let _ = FreeLibrary(module); }
             std::process::exit(1);
-        }
-    };
-    unsafe {
-        if let Ok(name_ptr) = provider.DisplayName() {
-            if !name_ptr.0.is_null() {
-                let mut len = 0usize;
-                while *name_ptr.0.add(len) != 0 {
-                    len += 1;
+        };
+        let get_class_object: DllGetClassObjectFn = unsafe { std::mem::transmute(proc) };
+        let mut factory_raw: *mut c_void = std::ptr::null_mut();
+        let hr = unsafe { get_class_object(&PROVIDER_CLSID, &IClassFactory::IID, &mut factory_raw) };
+        if hr != S_OK || factory_raw.is_null() {
+            eprintln!("DllGetClassObject failed: {hr:?}");
+            failed = true;
+        } else {
+            let factory = unsafe { IClassFactory::from_raw(factory_raw) };
+            match unsafe { factory.CreateInstance::<_, IAntimalwareProvider>(None) } {
+                Ok(provider) => {
+                    unsafe {
+                        if let Ok(name_ptr) = provider.DisplayName() {
+                            if !name_ptr.0.is_null() {
+                                let mut len = 0usize;
+                                while *name_ptr.0.add(len) != 0 {
+                                    len += 1;
+                                }
+                                let name = String::from_utf16_lossy(std::slice::from_raw_parts(name_ptr.0, len));
+                                println!("provider display name: {name}");
+                                CoTaskMemFree(Some(name_ptr.0 as *const c_void));
+                            }
+                        }
+                        let stream: IAmsiStream = MockStream { data: content }.into();
+                        match provider.Scan(&stream) {
+                            Ok(res) => {
+                                detected = res == AMSI_RESULT_DETECTED;
+                                println!("scan result: {} ({})", if detected { "DETECTED" } else { "NOT_DETECTED" }, res.0);
+                            }
+                            Err(e) => {
+                                eprintln!("Scan failed: {e}");
+                                failed = true;
+                            }
+                        }
+                        // Release every COM object before unloading the DLL.
+                        drop(stream);
+                        drop(provider);
+                    }
                 }
-                let name = String::from_utf16_lossy(std::slice::from_raw_parts(name_ptr.0, len));
-                println!("provider display name: {name}");
-                CoTaskMemFree(Some(name_ptr.0 as *const c_void));
-            }
-        }
-        let stream: IAmsiStream = MockStreamImpl::from(MockStream { data: content }).into();
-        // MockStreamImpl -> MockStream? The implement macro generates From<MockStream> for IAmsiStream.
-        match provider.Scan(&stream) {
-            Ok(res) => {
-                let label = if res == AMSI_RESULT_DETECTED {
-                    "DETECTED"
-                } else if res == AMSI_RESULT_NOT_DETECTED {
-                    "NOT_DETECTED"
-                } else {
-                    "OTHER"
-                };
-                println!("scan result: {label} ({})", res.0);
-                if res == AMSI_RESULT_DETECTED {
-                    std::process::exit(10);
+                Err(e) => {
+                    eprintln!("CreateInstance failed: {e}");
+                    failed = true;
                 }
             }
-            Err(e) => {
-                eprintln!("Scan failed: {e}");
-                std::process::exit(1);
-            }
+            drop(factory);
         }
     }
     unsafe {
         let _ = FreeLibrary(module);
     }
-    let _ = Ref::<IAmsiStream>::from(None::<&IAmsiStream>);
+    if failed {
+        std::process::exit(1);
+    }
+    if detected {
+        std::process::exit(10);
+    }
 }

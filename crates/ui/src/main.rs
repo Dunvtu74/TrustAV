@@ -115,7 +115,6 @@ fn main() {
         Some("overview") => Some(app::Page::Overview),
         _ => None,
     };
-    let start_hidden = start_hidden && initial_page.is_none();
     let launch = LaunchOptions {
         pipe: service_pipe,
         start_hidden,

@@ -7,6 +7,10 @@ edition.workspace = true
 name = "trustav_amsi"
 crate-type = ["cdylib"]
 
+[[bin]]
+name = "amsi-probe"
+path = "src/bin/amsi_probe.rs"
+
 [dependencies]
 base64.workspace = true
 serde.workspace = true
